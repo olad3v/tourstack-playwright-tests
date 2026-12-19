@@ -1,6 +1,6 @@
 # TourStack Playwright Test
 
-This repository contains a Playwright end-to-end test for the TourStack campus takeover event experience on <https://tourstack.ckrowd.com/en>.
+This repository contains a Playwright end-to-end test for the TourStack platform on <https://tourstack.ckrowd.com/en>.
 
 The test exercises the visible browser flows used to register as a promoter, complete the related onboarding journeys, discover an event project, and submit an expression of interest.
 
