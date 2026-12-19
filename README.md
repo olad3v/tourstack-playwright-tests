@@ -1,137 +1,120 @@
-# Tourstack End-to-End Automation
+# TourStack Playwright Test
 
-This repository contains an independent, black-box Playwright test suite for the Tourstack platform at <https://tourstack.ckrowd.com/en>. It tests the site through its browser interface; it does not contain or change Tourstack application code.
+This repository contains a Playwright end-to-end test for the TourStack campus takeover event experience on <https://tourstack.ckrowd.com/en>.
 
-## Goal
+The test exercises the visible browser flows used to register as a promoter, complete the related onboarding journeys, discover an event project, and submit an expression of interest.
 
-The goal is to automate the complete set of important manual user journeys from beginning to end. The suite will grow incrementally from the current promoter login check into multi-role workflows that cover onboarding, ecosystem relationships, project interest, event setup, and ticketing.
+## Test coverage
 
-Automation should follow the same visible browser flows a user follows, assert meaningful outcomes along the way, and pause only when a human administrator must perform an approval that is not available to the test account.
+The main test is in [`tests/tourstack test.spec.ts`](tests/tourstack%20test.spec.ts). It covers three parts of the campus takeover journey:
 
-## Current status
+1. **Promoter registration and onboarding**
+   - Create a promoter account.
+   - Complete promoter company, contact, and payout details.
 
-The current ecosystem test in `tests/ecosystem.spec.ts`:
+2. **Campus ecosystem onboarding**
+   - Add a service-provider organization and complete its security onboarding.
+   - Register workforce for the tour.
+   - Add an artist-management company and complete its onboarding.
 
-1. Opens the Tourstack English landing page.
-2. Follows **Get started** to registration.
-3. Follows **Sign in** to the login page.
-4. Checks that the email and password fields are visible.
-5. Reads the promoter email and password from environment variables and fills the form.
-6. Submits the login form and expects the promoter dashboard URL.
-
-This is an early authentication journey, not yet the complete end-to-end ecosystem workflow. The example tests in `tests/example.spec.ts` are also discovered when running the full Playwright suite.
-
-## Planned end-to-end journeys
-
-Implementation will proceed in small, verifiable flows. Exact screens, required fields, and success criteria should be confirmed against the live test environment as each flow is added.
-
-1. **Authentication and onboarding:** Sign in as promoter, service provider, workforce, and artist-management test users; complete role-specific onboarding when needed.
-2. **Ecosystem setup:** As the promoter, add or link the provider, workforce, and artist-management users using their appropriate platform identifiers.
-3. **Project expression of interest:** Find a suitable tour project and submit an expression of interest (EOI).
-4. **Administrator approval:** Pause at the approval boundary for a human administrator to review and approve the EOI, then resume and verify the resulting status.
-5. **Tour stop and ticketing:** Create a tour stop and configure its ticketing page and inventory; assert that each action reached its expected state.
-
-### Actor and browser strategy
-
-Use one Chromium browser owned by one Playwright worker. For multi-user scenarios, create isolated browser contexts in that browser so each actor has separate cookies and session state. Keep the workflow sequential and use named `test.step()` blocks inside a clear master journey, rather than launching a separate browser for each actor or running the actor flows in parallel.
-
-The local run should be headed so a person can watch the flow. Use `page.pause()` only at a deliberate human-intervention point or when interactively debugging; resume execution in Playwright Inspector to continue the test. Do not leave an inspection pause in a flow intended to run unattended.
+3. **Campus takeover project application**
+   - Open Discovery.
+   - Find the Young John project.
+   - Complete the expression-of-interest form.
+   - Provide venue, budget, revenue, financing, and payout information.
+   - Submit the application.
 
 ## Requirements
 
-- Node.js (an active LTS release is recommended)
-- npm
-- Playwright's Chromium browser
-- Test accounts for the roles being automated
+- Node.js with npm
+- Playwright Chromium browser
+- An authorized TourStack test account
+- A writable test environment for registration and onboarding data
 
-Install dependencies and the Chromium browser from the repository root:
+Install the project dependencies and Chromium from the repository root:
 
-```powershell
+```bash
 npm ci
 npx playwright install chromium
 ```
 
-## Configure test credentials
+## Configure test data
 
-Playwright loads `.env` through `dotenv/config` in `playwright.config.ts`. The test reads credentials from `process.env`; it does not embed account credentials in the test source.
+Copy the environment template:
 
-Create a local `.env` from the checked-in template:
-
-```powershell
-Copy-Item .env.example .env
+```bash
+cp .env.example .env
 ```
 
-Edit `.env` and replace the example values with credentials for authorized Tourstack test accounts. The template lists these variable names:
+Update `.env` with authorized TourStack test-account credentials:
 
-| Role | Email variable | Password variable |
-|---|---|---|
-| Promoter | `TOURSTACK_PROMOTER_EMAIL` | `TOURSTACK_PROMOTER_PASSWORD` |
-| Service provider | `TOURSTACK_PROVIDER_EMAIL` | `TOURSTACK_PROVIDER_PASSWORD` |
-| Workforce | `TOURSTACK_WORKFORCE_EMAIL` | `TOURSTACK_WORKFORCE_PASSWORD` |
-| Artist management | `TOURSTACK_ARTIST_EMAIL` | `TOURSTACK_ARTIST_PASSWORD` |
+| Variable | Purpose |
+|---|---|
+| `TOURSTACK_PROMOTER_EMAIL` | Promoter account email |
+| `TOURSTACK_PROMOTER_PASSWORD` | Promoter account password |
 
-`.env` is ignored by Git. Never commit it, paste real credentials into source code, or include them in screenshots, test logs, or issue reports. Use dedicated test accounts and a test environment whenever available; an automated journey can create or change account and event data.
+The template also includes placeholder variables for provider, workforce, and artist-management accounts. Keep real credentials in `.env`; it is ignored by Git.
 
-## Run tests
+Never commit passwords, account information, or sensitive test output.
 
-Run only the ecosystem journey:
+## Run the campus takeover test
 
-```powershell
-npm run test:ecosystem
+Run the test in Chromium:
+
+```bash
+npx playwright test "tests/tourstack test.spec.ts" --project=chromium
 ```
 
-List the ecosystem test without running it:
+Run the test in headed mode for interactive observation:
 
-```powershell
-npm run test:ecosystem:list
+```bash
+npx playwright test "tests/tourstack test.spec.ts" --project=chromium --headed
 ```
 
-Run every discovered test (including the examples):
+List the discovered test cases without executing them:
 
-```powershell
-npx playwright test
+```bash
+npx playwright test "tests/tourstack test.spec.ts" --project=chromium --list
 ```
 
-Open the most recent HTML report:
+Open the Playwright HTML report after a run:
 
-```powershell
-npm run report:ecosystem
+```bash
+npx playwright show-report
 ```
 
-The test runner reports test cases, not browser windows. One test runs in one Chromium project; Playwright may still create multiple operating-system child processes for that browser.
+The test has a 10-minute maximum duration. The suite runs sequentially in one Chromium worker.
 
-## Playwright configuration
+## Live-data behavior
 
-The root `playwright.config.ts` currently:
+This test creates and updates live application data by registering an account and submitting onboarding and expression-of-interest information. Run it only against an environment approved for Playwright testing.
 
-- Discovers tests under `tests/`.
-- Uses one active project, named `chromium`.
-- Sets `workers: 1` and `fullyParallel: false`, so test cases are not run concurrently.
-- Runs headed locally; `headless` becomes true when the `CI` environment variable is set.
-- Uses the HTML reporter and retains video on failure.
-- Loads `.env` at startup through `dotenv/config`.
+Before rerunning the test:
 
-The three-minute timeout in the current ecosystem test (`test.setTimeout(180000)`) is the maximum total duration for that test, in milliseconds. It does not make the test wait for three minutes. Individual Playwright actions and assertions have their own timeouts and can fail earlier.
+- Use a new or reusable account as appropriate for the test environment.
+- Confirm that the project and Discovery listings still exist.
+- Verify that the file `tests/upload.jpg` is present if the current application requires a promoter logo or document upload.
+- Update test values if required fields, options, or dates have changed.
 
-## Writing and extending tests
+The test uses fixed example values for company, contact, bank, artist, venue, and application details. Review those values before running them in a shared environment.
 
-- Use TypeScript and Playwright's test runner.
-- Keep actions explicit and in the order a user performs them.
-- Prefer accessible, user-facing locators such as `getByRole()` and `getByLabel()`.
-- Use Playwright's auto-waiting locators and assertions; avoid fixed sleeps such as `page.waitForTimeout()`.
-- Assert important state changes (URL, visible page heading, status, or confirmation) before continuing.
-- Use exact, role-aware locators when a label might also match a password visibility control or another element.
-- Keep credentials in environment variables and fail clearly if a required variable is missing.
-- Make human-admin pauses explicit and place them at the actual approval boundary.
+## Configuration
+
+`playwright.config.ts` currently:
+
+- Discovers tests in `tests/`
+- Runs with `fullyParallel: false`
+- Uses one worker
+- Runs Chromium headed locally and headless in CI
+- Loads `.env` through `dotenv/config`
+- Uses the HTML reporter
+- Enables tracing on the first retry
 
 ## Troubleshooting
 
-- **It says multiple tests were found:** `npx playwright test` runs tests from all files under `tests/`. Use `npm run test:ecosystem` to run only the ecosystem test.
-- **The browser closes after a pass:** Playwright closes the page when the test ends. Add a temporary `await page.pause()` for interactive inspection, then remove it or resume the Inspector.
-- **The test remains on a previous page:** Check the first failing assertion and the URL in the failure report. A URL assertion timeout is not necessarily the overall test timeout.
-- **A locator reports a strict-mode violation:** It matched multiple elements. Narrow it to the intended role and accessible name, such as `getByRole('textbox', { name: 'Password', exact: true })`.
-- **Login does not complete:** Verify that the correct test account variables are set, that the account can sign in manually, and that the expected post-login URL matches the application's actual redirect. Do not print or share the password while debugging.
-
-## GitHub Actions
-
-The workflow in `.github/workflows/playwright.yml` installs dependencies and browsers, then runs `npx playwright test` on pushes and pull requests to the configured branches. CI sets `CI`, so tests run headless. Before adding authenticated live-site tests to CI, configure the required credentials as protected GitHub Actions secrets and pass them to the test step as environment variables. Do not put credentials in the workflow file.
+- **Missing credentials:** Set `TOURSTACK_PROMOTER_EMAIL` and `TOURSTACK_PROMOTER_PASSWORD` in `.env`.
+- **Missing upload file:** Confirm `tests/upload.jpg` exists and is a valid image.
+- **Locator not found:** Accessible names or form options may have changed. Recheck the visible label in TourStack and update the matching Playwright locator.
+- **Multiple elements match:** Use an exact role name or add a more specific label.
+- **Registration or onboarding fails:** Verify that the test account is not already registered and that required live data is still available.
+- **Test pauses after failure:** The test pauses for local debugging on failure. Resume in Playwright Inspector or stop the run and remove the pause before unattended execution.
